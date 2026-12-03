@@ -1,11 +1,302 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Document</title>
+  <title>Laboratorio ml5.js</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131a2a;
+      --surface-hover: #192236;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --hand: #818cf8;
+      --hand-bg: rgba(99, 102, 241, 0.14);
+      --hand-border: rgba(99, 102, 241, 0.45);
+      --face: #22d3ee;
+      --face-bg: rgba(34, 211, 238, 0.12);
+      --face-border: rgba(34, 211, 238, 0.45);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(34, 211, 238, 0.12), transparent 40%),
+        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 1.25rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 920px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(2rem, 5vw, 2.85rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.7rem;
+      background: linear-gradient(90deg, #ffffff 30%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 1rem;
+      max-width: 540px;
+      margin: 0 auto;
+      line-height: 1.55;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.25rem;
+    }
+
+    .card {
+      --card-accent: var(--hand);
+      --card-bg: var(--hand-bg);
+      --card-border: var(--hand-border);
+
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-decoration: none;
+      color: inherit;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      overflow: hidden;
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+      animation: fadeUp 0.55s ease both;
+    }
+
+    .card.face {
+      --card-accent: var(--face);
+      --card-bg: var(--face-bg);
+      --card-border: var(--face-border);
+    }
+
+    .card:nth-child(2) { animation-delay: 0.08s; }
+    .card:nth-child(3) { animation-delay: 0.16s; }
+    .card:nth-child(4) { animation-delay: 0.24s; }
+
+    /* Línea luminosa superior al hacer hover */
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--card-accent), transparent);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      background: var(--surface-hover);
+      border-color: var(--card-border);
+      box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.55);
+    }
+
+    .card:hover::before {
+      opacity: 1;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .icon-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 1.4rem;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      flex-shrink: 0;
+    }
+
+    .meta {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .model-tag {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--card-accent);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    .num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .card h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .card p {
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.55;
+      margin-bottom: 1.5rem;
+    }
+
+    .action {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--card-accent);
+    }
+
+    .action span {
+      transition: transform 0.2s ease;
+    }
+
+    .card:hover .action span {
+      transform: translateX(4px);
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 <body>
-  
+  <div class="container">
+    <header>
+      <h1>Ejercicios de Machine Learning</h1>
+      <p>Selecciona cualquiera de los módulos para probar los modelos de visión y reconocimiento en tiempo real.</p>
+    </header>
+
+    <main class="grid">
+      <!-- Ejercicio 01 -->
+      <a href="ejercicio1/index.html" class="card hand">
+        <div>
+          <div class="card-top">
+            <div class="icon-box">🖐️</div>
+            <div class="meta">
+              <span class="model-tag">HandPose</span>
+              <span class="num">01</span>
+            </div>
+          </div>
+          <h2>Seguimiento de manos</h2>
+          <p>Detección y seguimiento en tiempo real de puntos clave de las manos mediante cámara web.</p>
+        </div>
+        <div class="action">Abrir ejercicio <span>→</span></div>
+      </a>
+
+      <!-- Ejercicio 02 -->
+      <a href="/ejercicio_2.html" class="card face">
+        <div>
+          <div class="card-top">
+            <div class="icon-box">😀</div>
+            <div class="meta">
+              <span class="model-tag">FaceMesh</span>
+              <span class="num">02</span>
+            </div>
+          </div>
+          <h2>Selector de partes faciales</h2>
+          <p>Detección de las distintas partes de la cara con opción para seleccionar y resaltar cada una.</p>
+        </div>
+        <div class="action">Abrir ejercicio <span>→</span></div>
+      </a>
+
+      <!-- Ejercicio 03 -->
+      <a href="/ejercicio_3.html" class="card face">
+        <div>
+          <div class="card-top">
+            <div class="icon-box">👓</div>
+            <div class="meta">
+              <span class="model-tag">FaceMesh</span>
+              <span class="num">03</span>
+            </div>
+          </div>
+          <h2>Filtro de lentes</h2>
+          <p>Colocación automática de dos círculos alrededor de los ojos simulando lentes en tiempo real.</p>
+        </div>
+        <div class="action">Abrir ejercicio <span>→</span></div>
+      </a>
+
+      <!-- Ejercicio 04 -->
+      <a href="/ejercicio_4.html" class="card hand">
+        <div>
+          <div class="card-top">
+            <div class="icon-box">📸</div>
+            <div class="meta">
+              <span class="model-tag">HandPose</span>
+              <span class="num">04</span>
+            </div>
+          </div>
+          <h2>Línea entre dedos y captura</h2>
+          <p>Detecta dos dedos, traza una línea recta entre ambos y toma y guarda una foto al cumplirse la condición.</p>
+        </div>
+        <div class="action">Abrir ejercicio <span>→</span></div>
+      </a>
+    </main>
+  </div>
 </body>
 </html>

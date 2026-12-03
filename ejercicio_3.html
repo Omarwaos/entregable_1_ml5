@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 03 - Filtro de lentes | ml5.js</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <!-- p5.js y ml5.js v1 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.1/p5.min.js"></script>
+  <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131a2a;
+      --surface-hover: #192236;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --face: #22d3ee;
+      --face-bg: rgba(34, 211, 238, 0.12);
+      --face-border: rgba(34, 211, 238, 0.45);
+      --danger: #f43f5e;
+      --danger-bg: rgba(244, 63, 94, 0.12);
+      --danger-border: rgba(244, 63, 94, 0.45);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(34, 211, 238, 0.12), transparent 40%),
+        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem;
+    }
+
+    .back-btn {
+      position: fixed;
+      top: 1.25rem;
+      left: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      text-decoration: none;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.95rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+      z-index: 10;
+    }
+
+    .back-btn:hover {
+      color: var(--text);
+      border-color: var(--face-border);
+      transform: translateX(-3px);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    .model-tag {
+      display: inline-block;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--face);
+      background: var(--face-bg);
+      border: 1px solid var(--face-border);
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      margin-bottom: 0.7rem;
+      letter-spacing: 0.05em;
+    }
+
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.75rem, 4vw, 2.3rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff 30%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.35rem;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Contenedor de la cámara */
+    .camera-wrapper {
+      width: 100%;
+      max-width: 640px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 0.75rem;
+      box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    #canvas-container {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #070a12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #canvas-container canvas {
+      width: 100% !important;
+      height: auto !important;
+      display: block;
+    }
+
+    .status {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .dot.ready {
+      background: var(--face);
+      box-shadow: 0 0 8px var(--face);
+    }
+
+    /* Botones de control */
+    .controls {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 500;
+      padding: 0.8rem 1.5rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+      transform: translateY(-2px);
+    }
+
+    .btn-on.active {
+      color: var(--face);
+      background: var(--face-bg);
+      border-color: var(--face-border);
+      box-shadow: 0 8px 24px -8px rgba(34, 211, 238, 0.35);
+    }
+
+    .btn-off.active {
+      color: var(--danger);
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      box-shadow: 0 8px 24px -8px rgba(244, 63, 94, 0.35);
+    }
+
+    @media (max-width: 640px) {
+      .back-btn {
+        position: static;
+        align-self: flex-start;
+        margin-bottom: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="../index.html" class="back-btn">← Volver al menú</a>
+
+  <div class="container">
+    <header>
+      <span class="model-tag">FaceMesh • Ejercicio 03</span>
+      <h1>Filtro de lentes</h1>
+      <p>Detección ocular en tiempo real con círculos adaptables.</p>
+    </header>
+
+    <div class="camera-wrapper">
+      <div id="canvas-container"></div>
+      <div class="status">
+        <span class="dot" id="status-dot"></span>
+        <span id="status-text">Cargando modelo FaceMesh...</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="btn-activar" class="btn btn-on active">👓 Activar filtro</button>
+      <button id="btn-desactivar" class="btn btn-off">🚫 Desactivar filtro</button>
+    </div>
+  </div>
+
+  <script>
+    let faceMesh;
+    let video;
+    let faces = [];
+    let filtroActivo = true;
+    let modeloListo = false;
+
+    const options = {
+      maxFaces: 1,
+      refineLandmarks: false,
+      flipped: true
+    };
+
+    function preload() {
+      faceMesh = ml5.faceMesh(options);
+    }
+
+    function setup() {
+      const canvas = createCanvas(640, 480);
+      canvas.parent("canvas-container");
+
+      video = createCapture(VIDEO, { flipped: true });
+      video.size(640, 480);
+      video.hide();
+
+      faceMesh.detectStart(video, gotFaces);
+
+      // Eventos de los botones
+      const btnActivar = document.getElementById("btn-activar");
+      const btnDesactivar = document.getElementById("btn-desactivar");
+
+      btnActivar.addEventListener("click", () => {
+        filtroActivo = true;
+        btnActivar.classList.add("active");
+        btnDesactivar.classList.remove("active");
+      });
+
+      btnDesactivar.addEventListener("click", () => {
+        filtroActivo = false;
+        btnDesactivar.classList.add("active");
+        btnActivar.classList.remove("active");
+      });
+    }
+
+    function gotFaces(results) {
+      faces = results;
+
+      if (!modeloListo) {
+        modeloListo = true;
+        document.getElementById("status-dot").classList.add("ready");
+        document.getElementById("status-text").textContent = "Modelo listo • Cámara activa";
+      }
+    }
+
+    function draw() {
+      image(video, 0, 0, width, height);
+
+      if (!filtroActivo || faces.length === 0) return;
+
+      const kp = faces[0].keypoints;
+
+      // Centro de cada ojo usando las comisuras internas y externas
+      const ojo1X = (kp[33].x + kp[133].x) / 2;
+      const ojo1Y = (kp[33].y + kp[133].y) / 2;
+
+      const ojo2X = (kp[362].x + kp[263].x) / 2;
+      const ojo2Y = (kp[362].y + kp[263].y) / 2;
+
+      // Distancia entre ojos para escalar los lentes automáticamente
+      const distanciaOjos = dist(ojo1X, ojo1Y, ojo2X, ojo2Y);
+      const radio = distanciaOjos * 0.36;
+      const diametro = radio * 2;
+
+      // Estilo de los lentes (marco cian + cristal semitransparente)
+      stroke(34, 211, 238);
+      strokeWeight(4);
+      fill(34, 211, 238, 45);
+
+      circle(ojo1X, ojo1Y, diametro);
+      circle(ojo2X, ojo2Y, diametro);
+
+      // Puente entre los dos círculos
+      if (distanciaOjos > diametro) {
+        const ux = (ojo2X - ojo1X) / distanciaOjos;
+        const uy = (ojo2Y - ojo1Y) / distanciaOjos;
+
+        line(
+          ojo1X + ux * radio,
+          ojo1Y + uy * radio,
+          ojo2X - ux * radio,
+          ojo2Y - uy * radio
+        );
+      }
+    }
+  </script>
+</body>
+</html>

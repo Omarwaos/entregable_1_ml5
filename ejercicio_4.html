@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 04 - Línea entre índices y captura | ml5.js</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <!-- p5.js y ml5.js v1 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.1/p5.min.js"></script>
+  <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131a2a;
+      --surface-hover: #192236;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --hand: #818cf8;
+      --hand-bg: rgba(99, 102, 241, 0.14);
+      --hand-border: rgba(99, 102, 241, 0.45);
+      --ok: #34d399;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(34, 211, 238, 0.12), transparent 40%),
+        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem;
+    }
+
+    .back-btn {
+      position: fixed;
+      top: 1.25rem;
+      left: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      text-decoration: none;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.95rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+      z-index: 10;
+    }
+
+    .back-btn:hover {
+      color: var(--text);
+      border-color: var(--hand-border);
+      transform: translateX(-3px);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    .model-tag {
+      display: inline-block;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--hand);
+      background: var(--hand-bg);
+      border: 1px solid var(--hand-border);
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      margin-bottom: 0.7rem;
+      letter-spacing: 0.05em;
+    }
+
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.75rem, 4vw, 2.3rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff 30%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.35rem;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Contenedor de la cámara */
+    .camera-wrapper {
+      width: 100%;
+      max-width: 640px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 0.75rem;
+      box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    #canvas-container {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #070a12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #canvas-container canvas {
+      width: 100% !important;
+      height: auto !important;
+      display: block;
+    }
+
+    .status {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .dot.ready {
+      background: var(--hand);
+      box-shadow: 0 0 8px var(--hand);
+    }
+
+    /* Panel inferior */
+    .controls-panel {
+      width: 100%;
+      max-width: 640px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.95rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-value.match {
+      color: var(--ok);
+    }
+
+    .btn {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 0.65rem 1.15rem;
+      border-radius: 10px;
+      border: 1px solid var(--hand-border);
+      background: var(--hand-bg);
+      color: var(--hand);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .btn:hover {
+      background: var(--surface-hover);
+      transform: translateY(-2px);
+    }
+
+    .btn.paused {
+      border-color: var(--border);
+      background: var(--bg);
+      color: var(--muted);
+    }
+
+    @media (max-width: 640px) {
+      .back-btn {
+        position: static;
+        align-self: flex-start;
+        margin-bottom: 1rem;
+      }
+
+      .controls-panel {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .btn {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="../index.html" class="back-btn">← Volver al menú</a>
+
+  <div class="container">
+    <header>
+      <span class="model-tag">HandPose • Ejercicio 04</span>
+      <h1>Línea entre dedos y captura</h1>
+      <p>Muestra únicamente el dedo índice de ambas manos para trazar la línea y guardar una foto automáticamente.</p>
+    </header>
+
+    <div class="camera-wrapper">
+      <div id="canvas-container"></div>
+      <div class="status">
+        <span class="dot" id="status-dot"></span>
+        <span id="status-text">Cargando modelo HandPose...</span>
+      </div>
+    </div>
+
+    <div class="controls-panel">
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Índices detectados</span>
+          <span class="stat-value" id="indices-count">0 / 2</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Fotos guardadas</span>
+          <span class="stat-value" id="fotos-count">0</span>
+        </div>
+      </div>
+
+      <button id="btn-auto" class="btn">📸 Autocaptura: ON</button>
+    </div>
+  </div>
+
+  <script>
+    let handPose;
+    let video;
+    let canvasRef;
+    let hands = [];
+    let modeloListo = false;
+
+    let autoCaptura = true;
+    let fotosGuardadas = 0;
+
+    let inicioGesto = 0;
+    let ultimoDisparo = 0;
+    let flashAlpha = 0;
+    const TIEMPO_MANTENER = 1000; // 1 segundo sosteniendo ambos índices
+    const COOLDOWN = 3000;        // 3 segundos de espera entre fotos
+
+    const options = {
+      maxHands: 2,
+      flipped: true
+    };
+
+    function preload() {
+      handPose = ml5.handPose(options);
+    }
+
+    function setup() {
+      canvasRef = createCanvas(640, 480);
+      canvasRef.parent("canvas-container");
+
+      video = createCapture(VIDEO, { flipped: true });
+      video.size(640, 480);
+      video.hide();
+
+      handPose.detectStart(video, gotHands);
+
+      const btnAuto = document.getElementById("btn-auto");
+      btnAuto.addEventListener("click", () => {
+        autoCaptura = !autoCaptura;
+        inicioGesto = 0;
+        btnAuto.textContent = autoCaptura ? "📸 Autocaptura: ON" : "⏸️ Autocaptura: OFF";
+        btnAuto.classList.toggle("paused", !autoCaptura);
+      });
+    }
+
+    function gotHands(results) {
+      hands = results;
+
+      if (!modeloListo) {
+        modeloListo = true;
+        document.getElementById("status-dot").classList.add("ready");
+        document.getElementById("status-text").textContent = "Modelo listo • Muestra ambos dedos índices";
+      }
+    }
+
+    // Verifica que en una mano SOLO el dedo índice esté levantado
+    function soloIndiceLevantado(kp) {
+      const muneca = kp[0];
+
+      // Índice extendido
+      const indiceArriba =
+        dist(kp[8].x, kp[8].y, muneca.x, muneca.y) >
+        dist(kp[6].x, kp[6].y, muneca.x, muneca.y) * 1.15;
+
+      // Medio, anular y meñique doblados
+      const otrosDoblados = [
+        { tip: 12, pip: 10 },
+        { tip: 16, pip: 14 },
+        { tip: 20, pip: 18 }
+      ].every(
+        (d) =>
+          dist(kp[d.tip].x, kp[d.tip].y, muneca.x, muneca.y) <
+          dist(kp[d.pip].x, kp[d.pip].y, muneca.x, muneca.y) * 1.12
+      );
+
+      // Pulgar recogido
+      const pulgarDoblado =
+        dist(kp[4].x, kp[4].y, kp[17].x, kp[17].y) <
+        dist(kp[2].x, kp[2].y, kp[17].x, kp[17].y) * 1.35;
+
+      return indiceArriba && otrosDoblados && pulgarDoblado;
+    }
+
+    function draw() {
+      image(video, 0, 0, width, height);
+
+      const indicesEl = document.getElementById("indices-count");
+      const statusText = document.getElementById("status-text");
+
+      const indicesValidos = [];
+      for (const hand of hands) {
+        if (soloIndiceLevantado(hand.keypoints)) {
+          indicesValidos.push(hand.keypoints[8]);
+        }
+      }
+
+      const condicionCumplida = hands.length === 2 && indicesValidos.length === 2;
+      indicesEl.textContent = `${indicesValidos.length} / 2`;
+      indicesEl.classList.toggle("match", condicionCumplida);
+
+      // Si solo hay 1 índice válido, muestra un punto suave como referencia
+      if (indicesValidos.length === 1) {
+        noStroke();
+        fill(34, 211, 238, 180);
+        circle(indicesValidos[0].x, indicesValidos[0].y, 14);
+      }
+
+      if (condicionCumplida) {
+        const [d1, d2] = indicesValidos;
+
+        // Línea recta entre ambos índices
+        stroke(129, 140, 248);
+        strokeWeight(5);
+        line(d1.x, d1.y, d2.x, d2.y);
+
+        // Puntos en las puntas de ambos índices
+        noStroke();
+        fill(34, 211, 238);
+        circle(d1.x, d1.y, 16);
+        circle(d2.x, d2.y, 16);
+
+        // Etiqueta con la distancia en el punto medio
+        const midX = (d1.x + d2.x) / 2;
+        const midY = (d1.y + d2.y) / 2;
+        const distancia = Math.round(dist(d1.x, d1.y, d2.x, d2.y));
+
+        fill(11, 15, 25, 200);
+        rectMode(CENTER);
+        rect(midX, midY - 18, 66, 24, 6);
+        fill(248, 250, 252);
+        textAlign(CENTER, CENTER);
+        textSize(12);
+        text(`${distancia} px`, midX, midY - 18);
+
+        // Lógica de captura automática
+        const ahora = millis();
+        const enCooldown = ahora - ultimoDisparo < COOLDOWN;
+
+        if (autoCaptura && !enCooldown) {
+          if (inicioGesto === 0) inicioGesto = ahora;
+
+          const progreso = constrain((ahora - inicioGesto) / TIEMPO_MANTENER, 0, 1);
+          statusText.textContent = "Ambos índices detectados • Mantén para capturar...";
+
+          if (progreso >= 1) {
+            fotosGuardadas++;
+            document.getElementById("fotos-count").textContent = fotosGuardadas;
+            saveCanvas(canvasRef, `captura-indices-${fotosGuardadas}`, "png");
+
+            ultimoDisparo = ahora;
+            inicioGesto = 0;
+            flashAlpha = 220;
+            statusText.textContent = `¡Foto #${fotosGuardadas} guardada!`;
+          } else {
+            // Barra de carga arriba del canvas (no sale en la foto guardada)
+            noStroke();
+            fill(52, 211, 153);
+            rectMode(CORNER);
+            rect(0, 0, width * progreso, 6);
+          }
+        } else if (enCooldown) {
+          statusText.textContent = `¡Foto #${fotosGuardadas} guardada! Esperando...`;
+        } else {
+          statusText.textContent = "Ambos índices detectados • Línea activa";
+        }
+      } else {
+        inicioGesto = 0;
+        if (modeloListo) {
+          statusText.textContent = "Modelo listo • Muestra solo el índice en ambas manos";
+        }
+      }
+
+      dibujarFlash();
+    }
+
+    function dibujarFlash() {
+      if (flashAlpha > 0) {
+        noStroke();
+        fill(255, 255, 255, flashAlpha);
+        rectMode(CORNER);
+        rect(0, 0, width, height);
+        flashAlpha = max(0, flashAlpha - 18);
+      }
+    }
+  </script>
+</body>
+</html>

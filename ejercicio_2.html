@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ejercicio 02 - Selector de partes faciales | ml5.js</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <!-- p5.js y ml5.js v1 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.1/p5.min.js"></script>
+  <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131a2a;
+      --surface-hover: #192236;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --face: #22d3ee;
+      --face-bg: rgba(34, 211, 238, 0.12);
+      --face-border: rgba(34, 211, 238, 0.45);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(34, 211, 238, 0.12), transparent 40%),
+        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem;
+    }
+
+    .back-btn {
+      position: fixed;
+      top: 1.25rem;
+      left: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      text-decoration: none;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.95rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+      z-index: 10;
+    }
+
+    .back-btn:hover {
+      color: var(--text);
+      border-color: var(--face-border);
+      transform: translateX(-3px);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    .model-tag {
+      display: inline-block;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--face);
+      background: var(--face-bg);
+      border: 1px solid var(--face-border);
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      margin-bottom: 0.7rem;
+      letter-spacing: 0.05em;
+    }
+
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.75rem, 4vw, 2.3rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff 30%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.35rem;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Contenedor de la cámara */
+    .camera-wrapper {
+      width: 100%;
+      max-width: 640px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 0.75rem;
+      box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    #canvas-container {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #070a12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #canvas-container canvas {
+      width: 100% !important;
+      height: auto !important;
+      display: block;
+    }
+
+    .status {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .dot.ready {
+      background: var(--face);
+      box-shadow: 0 0 8px var(--face);
+    }
+
+    /* Casilla con desplegable */
+    .selector-box {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .selector-box label {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .select-control {
+      flex: 1;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text);
+      background-color: var(--bg);
+      border: 1px solid var(--face-border);
+      border-radius: 10px;
+      padding: 0.6rem 2.2rem 0.6rem 0.9rem;
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2322d3ee' viewBox='0 0 16 16'%3E%3Cpath d='M4.646 6.646a.5.5 0 0 1 .708 0L8 9.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .select-control:hover,
+    .select-control:focus {
+      border-color: var(--face);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15);
+    }
+
+    .select-control option {
+      background-color: var(--surface);
+      color: var(--text);
+    }
+
+    @media (max-width: 640px) {
+      .back-btn {
+        position: static;
+        align-self: flex-start;
+        margin-bottom: 1rem;
+      }
+
+      .selector-box {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.6rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="../index.html" class="back-btn">← Volver al menú</a>
+
+  <div class="container">
+    <header>
+      <span class="model-tag">FaceMesh • Ejercicio 02</span>
+      <h1>Selector de partes faciales</h1>
+      <p>Elige una zona del rostro para resaltarla en tiempo real.</p>
+    </header>
+
+    <div class="camera-wrapper">
+      <div id="canvas-container"></div>
+      <div class="status">
+        <span class="dot" id="status-dot"></span>
+        <span id="status-text">Cargando modelo FaceMesh...</span>
+      </div>
+    </div>
+
+    <div class="selector-box">
+      <label for="parte-select">Zona a sombrear:</label>
+      <select id="parte-select" class="select-control">
+        <option value="ojos" selected>👁️ Ojos</option>
+        <option value="nariz">👃 Nariz</option>
+        <option value="boca">👄 Boca</option>
+        <option value="todas">✨ Todas las partes</option>
+        <option value="ninguna">🚫 Ninguna</option>
+      </select>
+    </div>
+  </div>
+
+  <script>
+    let faceMesh;
+    let video;
+    let faces = [];
+    let modeloListo = false;
+    let parteSeleccionada = "ojos";
+
+    // Contornos ordenados de MediaPipe FaceMesh (468 puntos)
+    const ZONAS = {
+      ojoIzq: [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246],
+      ojoDer: [362, 382, 381, 380, 374, 373, 390, 249, 263, 466, 388, 387, 386, 385, 384, 398],
+      nariz:  [168, 351, 412, 399, 420, 429, 279, 278, 294, 327, 326, 2, 97, 98, 64, 48, 49, 209, 198, 174, 188, 122],
+      boca:   [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146]
+    };
+
+    const options = {
+      maxFaces: 1,
+      refineLandmarks: false,
+      flipped: true
+    };
+
+    function preload() {
+      faceMesh = ml5.faceMesh(options);
+    }
+
+    function setup() {
+      const canvas = createCanvas(640, 480);
+      canvas.parent("canvas-container");
+
+      video = createCapture(VIDEO, { flipped: true });
+      video.size(640, 480);
+      video.hide();
+
+      faceMesh.detectStart(video, gotFaces);
+
+      const select = document.getElementById("parte-select");
+      select.addEventListener("change", (e) => {
+        parteSeleccionada = e.target.value;
+      });
+    }
+
+    function gotFaces(results) {
+      faces = results;
+
+      if (!modeloListo) {
+        modeloListo = true;
+        document.getElementById("status-dot").classList.add("ready");
+        document.getElementById("status-text").textContent = "Modelo listo • Cámara activa";
+      }
+    }
+
+    function dibujarZona(kp, indices, r, g, b) {
+      fill(r, g, b, 95);
+      stroke(r, g, b);
+      strokeWeight(2.5);
+
+      beginShape();
+      for (const i of indices) {
+        vertex(kp[i].x, kp[i].y);
+      }
+      endShape(CLOSE);
+    }
+
+    function draw() {
+      image(video, 0, 0, width, height);
+
+      if (faces.length === 0 || parteSeleccionada === "ninguna") return;
+
+      const kp = faces[0].keypoints;
+
+      if (parteSeleccionada === "ojos" || parteSeleccionada === "todas") {
+        dibujarZona(kp, ZONAS.ojoIzq, 34, 211, 238);  // Cian
+        dibujarZona(kp, ZONAS.ojoDer, 34, 211, 238);
+      }
+
+      if (parteSeleccionada === "nariz" || parteSeleccionada === "todas") {
+        dibujarZona(kp, ZONAS.nariz, 129, 140, 248);  // Índigo
+      }
+
+      if (parteSeleccionada === "boca" || parteSeleccionada === "todas") {
+        dibujarZona(kp, ZONAS.boca, 244, 63, 94);     // Rosa/Rojo
+      }
+    }
+  </script>
+</body>
+</html>
